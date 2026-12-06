@@ -40,8 +40,23 @@ Then write this script, exactly, with your file tool to `%USERPROFILE%\.claude\e
 function Note($text) { Write-Host $text }
 function Hold($try) { Start-Sleep -Seconds (@(5, 10, 20, 30)[[math]::Min($try, 4) - 1]) }
 function Run($line, $send) {
-  if ($null -ne $send) { $text = ($send | cmd /c "$line 2>&1" | Out-String).Trim() } else { $text = (cmd /c "$line 2>&1" | Out-String).Trim() }
-  return @{ ok = ($LASTEXITCODE -eq 0); text = $text }
+  if ($null -eq $send) {
+    $text = (cmd /c "$line 2>&1" | Out-String).Trim()
+    return @{ ok = ($LASTEXITCODE -eq 0); text = $text }
+  }
+  # Text that is passed to a program must arrive as plain ASCII. When the console is in UTF-8 mode
+  # (code page 65001, as in the Claude app), Windows PowerShell puts three hidden bytes before it,
+  # and GitHub then refuses the key ("HTTP 401: Bad credentials"). So the input mode is set to ASCII
+  # for this one call, and set back after it.
+  $was = $null
+  try { $was = [Console]::InputEncoding; [Console]::InputEncoding = New-Object Text.ASCIIEncoding } catch { }
+  try {
+    $text = ($send | cmd /c "$line 2>&1" | Out-String).Trim()
+    $ok = ($LASTEXITCODE -eq 0)
+  } finally {
+    if ($was) { try { [Console]::InputEncoding = $was } catch { } }
+  }
+  return @{ ok = $ok; text = $text }
 }
 function Ask($line) {
   for ($try = 1; ; $try++) {
