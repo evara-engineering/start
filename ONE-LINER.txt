@@ -1,1 +1,1 @@
-Set up this PC for EVARA Engineering. Read and follow https://raw.githubusercontent.com/evara-engineering/start/main/START.md
+Set up my PC for EVARA: download https://raw.githubusercontent.com/evara-engineering/start/main/START.md with curl.exe, save it as .claude\evara\setup\START.md in my user folder (create the folders), then read the file and follow it.
